@@ -1,0 +1,26 @@
+{
+  "name": "uber-cab-backend",
+  "version": "1.0.0",
+  "description": "Cab Booking System Backend (Node.js, Express, Prisma, Neon PostgreSQL)",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "prisma db push --skip-generate --accept-data-loss && node --watch src/index.js",
+    "build": "prisma generate && prisma db push --accept-data-loss",
+    "start": "prisma db push --skip-generate --accept-data-loss && node src/index.js",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.4.1",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "prisma": "^6.4.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

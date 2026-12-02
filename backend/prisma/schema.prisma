@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum CabType {
+  MOTO
+  AUTO
+  GO
+  PREMIER
+  XL
+}
+
+enum CabAvailability {
+  AVAILABLE
+  BUSY
+  MAINTENANCE
+}
+
+enum DriverAvailability {
+  AVAILABLE
+  ON_TRIP
+  OFFLINE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  DRIVER_ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CARD
+  UPI
+  CASH
+  WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  phone         String         @unique
+  passwordHash  String
+  role          UserRole       @default(USER)
+  accountStatus AccountStatus  @default(ACTIVE)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  bookings      Booking[]
+  payments      Payment[]
+  feedbacks     Feedback[]
+  notifications Notification[]
+}
+
+model Cab {
+  id                 String          @id @default(cuid())
+  vehicleNumber      String          @unique
+  cabType            CabType
+  model              String
+  seatingCapacity    Int
+  baseFare           Float
+  perKmRate          Float
+  availabilityStatus CabAvailability @default(AVAILABLE)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  drivers  Driver[]
+  bookings Booking[]
+}
+
+model Driver {
+  id                 String             @id @default(cuid())
+  name               String
+  phone              String             @unique
+  licenseNumber      String             @unique
+  availabilityStatus DriverAvailability @default(AVAILABLE)
+  ratingAvg          Float              @default(5.0)
+  cabId              String?
+  cab                Cab?               @relation(fields: [cabId], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  bookings  Booking[]
+  feedbacks Feedback[]
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  userId             String
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cabId              String
+  cab                Cab           @relation(fields: [cabId], references: [id])
+  driverId           String?
+  driver             Driver?       @relation(fields: [driverId], references: [id])
+  pickupLocation     String
+  pickupLat          Float
+  pickupLng          Float
+  dropLocation       String
+  dropLat            Float
+  dropLng            Float
+  distanceKm         Float
+  durationMin        Int
+  travelDate         String
+  bookingTime        String
+  estimatedFare      Float
+  finalFare          Float?
+  status             BookingStatus @default(CONFIRMED)
+  cancellationReason String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  payment       Payment?
+  feedback      Feedback?
+  notifications Notification[]
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  bookingId          String        @unique
+  booking            Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount             Float
+  paymentMethod      PaymentMethod
+  paymentStatus      PaymentStatus @default(SUCCESS)
+  transactionId      String        @unique
+  transactionDetails String?
+  createdAt          DateTime      @default(now())
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  driverId  String?
+  driver    Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  rating    Int
+  comments  String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
